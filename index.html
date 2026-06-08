@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>كم في المئة؟ – اختبار أنس فاروق</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 56px;
+            padding: 25px;
+            border: 1px solid #ffcc88;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #ffdd99;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            color: #facc15;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 40px;
+            border: none;
+            background: #0f172a;
+            color: white;
+            font-size: 1rem;
+        }
+        button {
+            background: #f97316;
+            width: 100%;
+            padding: 12px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        .error {
+            color: #ffaaaa;
+            background: #9e2a2a88;
+            padding: 8px;
+            border-radius: 40px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .quiz-container {
+            display: none;
+            margin-top: 20px;
+        }
+        .question {
+            background: #1e293b;
+            border-radius: 48px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .question p {
+            color: #ffdd99;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .option {
+            background: #0f172a;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .option.selected {
+            background: #f97316;
+            color: white;
+        }
+        .result-area {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .whatsapp-btn {
+            background: #25D366;
+            margin-top: 15px;
+        }
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #88aacc;
+            font-size: 0.7rem;
+        }
+        .greeting {
+            color: #88ffaa;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="container" id="app">
+    <h1>🎯 كم في المئة؟</h1>
+    <div id="loginSection">
+        <div class="form-group">
+            <label>👤 اسمك الكامل</label>
+            <input type="text" id="fullName" placeholder="مثال: أحمد محمد">
+        </div>
+        <div class="form-group">
+            <label>🔢 رقم سري (بين 1 و 100)</label>
+            <input type="number" id="secretNumber" min="1" max="100" placeholder="أدخل رقماً">
+        </div>
+        <button id="loginBtn">🚪 دخول / تسجيل</button>
+        <div id="loginError" class="error" style="display: none;"></div>
+    </div>
+
+    <div id="quizSection" style="display: none;">
+        <div class="greeting" id="greetingMsg"></div>
+        <div id="questionsContainer"></div>
+        <div class="result-area">
+            <button id="submitQuiz">✅ إنهاء الاختبار</button>
+        </div>
+        <div id="quizResult" style="margin-top: 20px;"></div>
+        <footer>صريح صنع بواسطة أنس فاروق</footer>
+    </div>
+</div>
+
+<script>
+    // الأسئلة والإجابات الصحيحة
+    const questions = [
+        { text: "من هو أقرب أحد لـ أنس؟", options: ["انت", "اخوه", "نفسه"], correct: "نفسه" },
+        { text: "أكثر حاجة بيعملها أنس؟", options: ["بيقعد مع ياسين", "بينام", "بياكل"], correct: "بيقعد مع ياسين" },
+        { text: "أنس في سنة كام دلوقتي؟", options: ["مش عارف", "داخل تانيه اعدادي", "داخل تالته اعدادي"], correct: "داخل تالته اعدادي" },
+        { text: "أكثر أكلة بيحبها أنس؟", options: ["لحمه", "فراخ", "مكرونه بالبشاميل"], correct: "مكرونه بالبشاميل" },
+        { text: "لون أنس المفضل؟", options: ["احمر", "ازرق", "اسود"], correct: "احمر" }
+    ];
+
+    let selectedAnswers = new Array(questions.length).fill(null);
+    let userData = { name: '', number: '' };
+
+    // عرض الأسئلة
+    function renderQuiz() {
+        const container = document.getElementById('questionsContainer');
+        container.innerHTML = '';
+        questions.forEach((q, idx) => {
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question';
+            qDiv.innerHTML = `<p>${idx+1}. ${q.text}</p><div class="options" id="options-${idx}"></div>`;
+            container.appendChild(qDiv);
+            const optsDiv = qDiv.querySelector(`.options`);
+            q.options.forEach(opt => {
+                const optSpan = document.createElement('div');
+                optSpan.className = 'option';
+                optSpan.textContent = opt;
+                optSpan.onclick = () => selectOption(idx, opt);
+                if (selectedAnswers[idx] === opt) optSpan.classList.add('selected');
+                optsDiv.appendChild(optSpan);
+            });
+        });
+    }
+
+    function selectOption(qIdx, opt) {
+        selectedAnswers[qIdx] = opt;
+        renderQuiz(); // إعادة رسم لتحديث التحديد
+    }
+
+    // حساب النتيجة
+    function calculateScore() {
+        let correct = 0;
+        questions.forEach((q, idx) => {
+            if (selectedAnswers[idx] === q.correct) correct++;
+        });
+        return { correct, total: questions.length };
+    }
+
+    // تسجيل الدخول
+    document.getElementById('loginBtn').onclick = async () => {
+        const name = document.getElementById('fullName').value.trim();
+        const num = parseInt(document.getElementById('secretNumber').value);
+        if (!name) {
+            showLoginError('الرجاء إدخال الاسم');
+            return;
+        }
+        if (isNaN(num) || num < 1 || num > 100) {
+            showLoginError('الرقم يجب أن يكون بين 1 و 100');
+            return;
+        }
+        try {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, number: num })
+            });
+            const data = await res.json();
+            if (data.success) {
+                userData = { name, number: num };
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('quizSection').style.display = 'block';
+                document.getElementById('greetingMsg').innerHTML = `مرحباً ${name} (رقمك ${num})، أجب عن الأسئلة بصدق.`;
+                renderQuiz();
+            } else {
+                showLoginError(data.error || 'فشل تسجيل الدخول');
+            }
+        } catch (err) {
+            showLoginError('خطأ في الاتصال بالخادم');
+        }
+    };
+
+    function showLoginError(msg) {
+        const errDiv = document.getElementById('loginError');
+        errDiv.textContent = msg;
+        errDiv.style.display = 'block';
+        setTimeout(() => errDiv.style.display = 'none', 4000);
+    }
+
+    // إنهاء الاختبار وإظهار النتيجة
+    document.getElementById('submitQuiz').onclick = () => {
+        if (selectedAnswers.some(a => a === null)) {
+            alert('الرجاء الإجابة على جميع الأسئلة أولاً');
+            return;
+        }
+        const { correct, total } = calculateScore();
+        const percentage = (correct / total) * 100;
+        // إنشاء تفاصيل النتيجة
+        let details = `📊 نتيجة اختبار "كم في المئة؟"\n👤 الاسم: ${userData.name}\n🔢 الرقم: ${userData.number}\n🎯 الإجابات الصحيحة: ${correct} من ${total}\n📈 النسبة: ${percentage.toFixed(1)}%\n\n📝 التفاصيل:\n`;
+        questions.forEach((q, idx) => {
+            const userAns = selectedAnswers[idx] || 'لم يجب';
+            const correctAns = q.correct;
+            const mark = userAns === correctAns ? '✅' : '❌';
+            details += `${idx+1}. ${q.text}\n   إجابتك: ${userAns} ${mark}\n   الصحيح: ${correctAns}\n\n`;
+        });
+        details += `\n🔹 صريح صنع بواسطة أنس فاروق 🔹`;
+
+        const resultDiv = document.getElementById('quizResult');
+        resultDiv.innerHTML = `
+            <div style="background:#1e293b; border-radius:48px; padding:15px;">
+                <p>✅ إجاباتك الصحيحة: ${correct} / ${total}</p>
+                <p>📊 النسبة: ${percentage.toFixed(1)}%</p>
+                <button id="whatsappBtn" class="whatsapp-btn">📲 إرسال النتيجة إلى واتساب</button>
+            </div>
+        `;
+        document.getElementById('whatsappBtn').onclick = () => {
+            const encodedMsg = encodeURIComponent(details);
+            window.open(`https://wa.me/201020193108?text=${encodedMsg}`, '_blank');
+        };
+    };
+</script>
+</body>
+</html>
